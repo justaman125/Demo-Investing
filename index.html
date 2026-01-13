@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fake Invest App 💸</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background:#f4f4f9;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  header {
+    width:100%;
+    background:#4f46e5;
+    color:white;
+    text-align:center;
+    padding:20px;
+    font-size:1.5rem;
+    font-weight:600;
+  }
+
+  .container {
+    margin:20px;
+    max-width:600px;
+    width:100%;
+  }
+
+  input, button {
+    padding:12px;
+    margin:5px 0;
+    width:100%;
+    border-radius:8px;
+    border:1px solid #ccc;
+    font-size:1rem;
+  }
+
+  button {
+    background:#4f46e5;
+    color:white;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+  }
+
+  button:hover {
+    background:#3730a3;
+  }
+
+  .portfolio {
+    margin-top:20px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .stock-card, .history-card {
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+    display:flex;
+    justify-content:space-between;
+  }
+
+  h2 { margin-bottom:10px; font-size:1.2rem; }
+</style>
+</head>
+<body>
+
+<header>Fake Invest App 💸</header>
+
+<div class="container">
+  <p id="balance"></p>
+
+  <h2>Buy / Sell</h2>
+  <input id="stockName" placeholder="Stock (AAPL)">
+  <input id="price" type="number" placeholder="Price €">
+  <input id="amount" type="number" placeholder="Amount">
+  <button onclick="buyStock()">BUY</button>
+  <button onclick="sellStock()">SELL</button>
+  <button onclick="resetGame()">RESET</button>
+
+  <h2>Portfolio</h2>
+  <div class="portfolio" id="portfolio"></div>
+
+  <h2>Transactions</h2>
+  <div class="portfolio" id="history"></div>
+</div>
+
+<script>
+let balance = parseFloat(localStorage.getItem("balance")) || 10000;
+let portfolio = JSON.parse(localStorage.getItem("portfolio")) || {};
+let history = JSON.parse(localStorage.getItem("history")) || [];
+
+document.getElementById("balance").innerText = "Balance: €" + balance.toFixed(2);
+updatePortfolio();
+updateHistory();
+
+function buyStock() {
+  let name = document.getElementById("stockName").value;
+  let price = parseFloat(document.getElementById("price").value);
+  let amount = parseInt(document.getElementById("amount").value);
+  if(!name || !price || !amount){alert("Fill all fields"); return;}
+  let cost = price * amount;
+  if(cost > balance){alert("Bro u broke 😭"); return;}
+  balance -= cost;
+  portfolio[name] = (portfolio[name] || 0) + amount;
+  history.push({type:"BUY", name, price, amount, date:new Date().toLocaleString()});
+  saveState();
+}
+
+function sellStock() {
+  let name = document.getElementById("stockName").value;
+  let price = parseFloat(document.getElementById("price").value);
+  let amount = parseInt(document.getElementById("amount").value);
+  if(!name || !price || !amount){alert("Fill all fields"); return;}
+  if(!portfolio[name] || portfolio[name] < amount){alert("Not enough stock 😭"); return;}
+  balance += price * amount;
+  portfolio[name] -= amount;
+  if(portfolio[name] === 0) delete portfolio[name];
+  history.push({type:"SELL", name, price, amount, date:new Date().toLocaleString()});
+  saveState();
+}
+
+function saveState() {
+  localStorage.setItem("balance", balance);
+  localStorage.setItem("portfolio", JSON.stringify(portfolio));
+  localStorage.setItem("history", JSON.stringify(history));
+  document.getElementById("balance").innerText = "Balance: €" + balance.toFixed(2);
+  updatePortfolio();
+  updateHistory();
+}
+
+function updatePortfolio() {
+  const div = document.getElementById("portfolio");
+  div.innerHTML = "";
+  for(const stock in portfolio){
+    const card = document.createElement("div");
+    card.className = "stock-card";
+    card.innerHTML = `<span>${stock}</span><span>${portfolio[stock]} pcs</span>`;
+    div.appendChild(card);
+  }
+}
+
+function updateHistory() {
+  const div = document.getElementById("history");
+  div.innerHTML = "";
+  history.slice().reverse().forEach(t=>{
+    const card = document.createElement("div");
+    card.className="history-card";
+    card.innerHTML = `<span>${t.date}</span><span>${t.type} ${t.amount} ${t.name} @ €${t.price}</span>`;
+    div.appendChild(card);
+  });
+}
+
+function resetGame() {
+  if(confirm("Bro, you sure? 🔥 Reset all?")) {
+    balance = 10000;
+    portfolio = {};
+    history = [];
+    saveState();
+  }
+}
+</script>
+
+</body>
+</html>
